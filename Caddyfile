@@ -1,0 +1,38 @@
+# global options
+{
+	admin off # theres no need for the admin api in railway's environment
+	persist_config off # storage isn't persistent anyway
+	auto_https off # railway handles https for us, this could in some cases cause issues if left enabled
+	# runtime logs
+	log {
+		format json # set runtime log format to json mode 
+	}
+	# server options
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8 # trust railway's proxy
+	}
+}
+
+# site block, listens on the $PORT environment variable, automatically assigned by railway
+:{$PORT} {
+	respond /health "ok" 200
+
+	# access logs
+	log {
+		format json # set access log format to json mode
+	}
+
+	# Main frontend
+	reverse_proxy /* {$WEB_ENDPOINT} {
+		header_up Host {upstream_hostport}
+	}
+
+	# API endpoint
+	handle /api/* {
+		reverse_proxy {$API_ENDPOINT} {
+			header_up Host {upstream_hostport}
+			lb_try_duration 30s
+			lb_try_interval 100ms
+		}
+	}
+}
